@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Model AI Video Studio</title>
+    <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-white min-h-screen flex flex-col items-center justify-center p-6">
+    <div class="max-w-2xl w-full text-center space-y-6">
+        <h1 class="text-4xl font-extrabold bg-gradient-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent">
+            Unlimited AI Video Hub
+        </h1>
+        <p class="text-gray-400">Zero Configuration • Cloud GPU Orchestration • No Login Needed</p>
+
+        <div class="space-y-4 text-left">
+            <!-- Model Engine Selection Dropdown Toggle -->
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Choose Generation Engine:</label>
+                <select id="modelSelect" class="w-full p-4 rounded-xl bg-gray-900 border border-gray-800 text-white focus:outline-none focus:border-blue-500 transition cursor-pointer">
+                    <option value="wan">Wan 2.6 (Best for Fluid Character Physics)</option>
+                    <option value="ltx">LTX-Video (Best for Fast Camera Tracking)</option>
+                </select>
+            </div>
+
+            <!-- Input Text Area Prompt Container -->
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Prompt Script:</label>
+                <textarea id="promptInput" rows="3" class="w-full p-4 rounded-xl bg-gray-900 border border-gray-800 text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition" placeholder="Describe the scene in close detail..."></textarea>
+            </div>
+
+            <button id="generateBtn" onclick="generateVideo()" class="w-full bg-blue-600 hover:bg-blue-500 font-bold py-3 px-6 rounded-xl shadow-lg transition transform active:scale-95 text-center block">
+                Render Video Frame Sequence
+            </button>
+        </div>
+
+        <!-- System Response Status Engine Layout -->
+        <div id="statusMessage" class="hidden text-sm font-medium text-yellow-400 animate-pulse">
+            Reserving free public cloud worker thread... Executing generation models (Takes ~45s)...
+        </div>
+
+        <!-- Render Output Dynamic Container and Video Player -->
+        <div id="videoContainer" class="hidden border border-gray-800 rounded-2xl overflow-hidden bg-gray-900 shadow-2xl p-4 space-y-4">
+            <video id="videoPlayer" controls class="w-full h-auto rounded-xl">
+                Your browser does not support video play tags.
+            </video>
+            <a id="downloadBtn" download="ai-generation.mp4" class="inline-block w-full bg-gray-800 hover:bg-gray-700 font-semibold py-2 px-4 rounded-lg transition text-center">
+                Download MP4 Video File
+            </a>
+        </div>
+    </div>
+
+    <script>
+        async function generateVideo() {
+            const prompt = document.getElementById('promptInput').value;
+            const model = document.getElementById('modelSelect').value;
+            const btn = document.getElementById('generateBtn');
+            const status = document.getElementById('statusMessage');
+            const container = document.getElementById('videoContainer');
+            const player = document.getElementById('videoPlayer');
+            const dlBtn = document.getElementById('downloadBtn');
+
+            if (!prompt.trim()) return alert("Please specify an environment prompt first!");
+
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            status.classList.remove('hidden');
+            container.classList.add('hidden');
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: prompt, model: model })
+                });
+                const data = await response.json();
+
+                if (data.video_url) {
+                    player.src = data.video_url;
+                    dlBtn.href = data.video_url;
+                    container.classList.remove('hidden');
+                } else {
+                    alert("Error: " + (data.error || "The cloud pool is crowded right now. Try hitting render again!"));
+                }
+            } catch (err) {
+                alert("Communication breakdown with the web container framework.");
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+                status.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
